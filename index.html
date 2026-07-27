@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportaje Interactivo: Movilidad Terminal Terrestre Loja | UNL 2026</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS y JS para Mapa Interactivo -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+
+        h1, h2, h3, h4, .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .glass-nav {
+            background: rgba(15, 23, 42, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .hero-banner {
+            background: linear-gradient(rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.96)), url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1200');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .editorial-quote {
+            border-left: 4px solid #d97706;
+            background: linear-gradient(to right, rgba(217, 119, 6, 0.08), transparent);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            font-style: italic;
+            font-family: 'Playfair Display', serif;
+            color: #0f172a;
+        }
+
+        #map {
+            height: 480px;
+            width: 100%;
+            border-radius: 1.5rem;
+            z-index: 10;
+        }
+
+        .tab-btn.active, .filter-btn.active {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+
+        .voice-card {
+            transition: all 0.25s ease-in-out;
+        }
+        
+        .voice-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-editorial {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+        }
+
+        .card-editorial:hover {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            transform: translateY(-2px);
+        }
+
+        /* Clases para Animaciones Scroll-Reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Galería de Fotos Estilos */
+        .gallery-item {
+            overflow: hidden;
+            border-radius: 1.5rem;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .gallery-item img {
+            transition: transform 0.5s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.05);
+        }
+
+        .gallery-overlay {
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.85), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .gallery-item:hover .gallery-overlay {
+            opacity: 1;
+        }
+
+        /* Contenedor Responsive de Video */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* Relación de aspecto 16:9 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            background: #000;
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <nav class="fixed top-0 w-full z-50 glass-nav py-3.5 px-6 flex justify-between items-center text-xs">
+        <div class="flex items-center space-x-3">
+            <span class="w-3 h-3 bg-amber-500 rounded-full animate-pulse"></span>
+            <span class="font-bold tracking-widest uppercase text-white">UNL • Investigación en Periodismo de Datos</span>
+        </div>
+        <div class="space-x-6 font-semibold uppercase tracking-wider hidden md:block text-slate-300">
+            <a href="#inicio" class="hover:text-amber-400 transition">Inicio</a>
+            <a href="#panorama" class="hover:text-amber-400 transition">Métricas</a>
+            <a href="#contexto" class="hover:text-amber-400 transition">Contexto</a>
+            <a href="#videos" class="hover:text-amber-400 transition">Videos</a>
+            <a href="#datos" class="hover:text-amber-400 transition">Gráfico</a>
+            <a href="#galeria" class="hover:text-amber-400 transition">Galería</a>
+            <a href="#mapa-rutas" class="hover:text-amber-400 transition">Mapa Interactivo</a>
+            <a href="#voces" class="hover:text-amber-400 transition">Entrevistas</a>
+            <a href="#creditos" class="hover:text-amber-400 transition">Equipo</a>
+        </div>
+    </nav>
+
+    <header id="inicio" class="hero-banner pt-36 pb-28 px-6 text-white relative min-h-[580px] flex items-center justify-center">
+        <div class="max-w-4xl mx-auto text-center relative z-10 reveal">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full font-semibold tracking-wider uppercase text-xs mb-6">
+                <i class="fa-solid fa-graduation-cap"></i> • UNL 2026
+            </span>
+            <h1 class="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight mb-6 serif-font drop-shadow-md">
+                El flujo de pasajeros en la Terminal de Loja creció un 99% entre 2024 y 2025
+            </h1>
+            <p class="text-base md:text-lg text-slate-200 font-light max-w-2xl mx-auto leading-relaxed">
+                Un análisis cuantitativo basado en registros del Municipio de Loja, trabajo de campo y entrevistas a actores clave del sistema de movilidad.
+            </p>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-5xl mx-auto px-6 py-16 space-y-16">
+
+        <section id="panorama" class="grid grid-cols-1 md:grid-cols-3 gap-6 -mt-24 relative z-20">
+            <div class="card-editorial p-6 rounded-3xl text-center bg-white reveal">
+                <span class="text-xs uppercase text-slate-400 font-bold tracking-widest block mb-1">Usuarios 2024</span>
+                <span class="block text-3xl font-bold text-slate-900 serif-font">265.990</span>
+                <span class="text-[10px] text-slate-500 mt-1 block">6 Feriados analizados</span>
+            </div>
+            <div class="card-editorial p-6 rounded-3xl text-center bg-white border-amber-200 shadow-md reveal" style="transition-delay: 150ms;">
+                <span class="text-xs uppercase text-amber-600 font-bold tracking-widest block mb-1">Usuarios 2025</span>
+                <span class="block text-3xl font-bold text-amber-600 serif-font">531.057</span>
+                <span class="text-[10px] text-amber-700 mt-1 block">9 Feriados analizados</span>
+            </div>
+            <div class="card-editorial p-6 rounded-3xl text-center bg-white reveal" style="transition-delay: 300ms;">
+                <span class="text-xs uppercase text-emerald-600 font-bold tracking-widest block mb-1">Crecimiento Global</span>
+                <span class="block text-3xl font-bold text-emerald-600 serif-font">+99,6%</span>
+                <span class="text-[10px] text-emerald-700 mt-1 block">Pico máximo: Difuntos (105.983)</span>
+            </div>
+        </section>
+
+        <section id="contexto" class="space-y-6 pt-4 card-editorial p-8 rounded-3xl bg-white reveal">
+            <h2 class="text-2xl font-bold text-slate-900 serif-font border-b border-slate-200 pb-3">Panorama General de la Movilidad</h2>
+            <p class="text-lg leading-relaxed text-slate-700">
+                Los feriados religiosos y nacionales movilizaron a más de 790.000 viajeros acumulados. El feriado de Difuntos e Independencia de Cuenca se consolidó como la fecha de mayor demanda, mientras que la <a href="https://www.loja.gob.ec/contenido/romeria-de-la-virgen-de-el-cisne" target="_blank" class="text-amber-600 font-bold hover:underline transition">Romería de la Virgen de El Cisne</a> mantuvo una afluencia constante.</p>
+            <p class="text-base leading-relaxed text-slate-600">
+                La movilidad de pasajeros en la <a href="https://www.loja.gob.ec/contenido/terminal-terrestre" target="_blank" class="text-amber-600 font-bold hover:underline transition"> Terminal Terrestre Municipal Reina de "El Cisne" </a> registró un incremento significativo durante los feriados del período 2024–2025. Los registros administrativos del Municipio de Loja revelan que la afluencia total pasó de <strong>265.990 usuarios</strong> en 2024 a <strong>531.057 usuarios</strong> en 2025, evidenciando un dinamismo extraordinario en las rutas interprovinciales e intercantonales.
+            </p>
+        </section>
+
+        <section id="videos" class="card-editorial p-6 md:p-10 rounded-3xl bg-white reveal space-y-8">
+            <div>
+                <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block mb-1">
+                    <i class="fa-solid fa-clapperboard mr-1"></i> Cobertura Audiovisual en Territorio
+                </span>
+                <h2 class="text-2xl md:text-3xl font-bold text-slate-900 serif-font">Entrevista en Video</h2>
+                <p class="text-slate-600 text-sm mt-1">Entrevista realizadas por el equipo de investigación en la terminal.</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-12">
+                <!-- Entrevista Administración de Terminal Terrestre "Reina de El Cisne" -->
+                <div class="space-y-3">
+                    <div class="video-container shadow-md aspect-[9/16] w-full max-w-md mx-auto">
+                        <!-- Video embebido de YouTube representativo de la terminal o movilidad -->
+                        <iframe 
+                            class="w-full h-full"
+                            src="https://drive.google.com/file/d/1PuK_JSUnxrURhozsBtUS_4196D2Ye3VV/preview"  
+                            allow="autoplay"
+                            allowfullscreen>
+                         </iframe>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base serif-font">Entrevista: Jorge Valle – Administración del Terminal Terrestre Reina de El Cisne</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Conversación con Jorge Valle, representante de la Administración del Terminal Terrestre Reina de El Cisne, quien explica la dinámica del flujo de pasajeros durante los feriados, los destinos con mayor demanda y las estrategias implementadas para garantizar la operación y atención a los usuarios.
+                    </p>
+                    </div>
+        </section>
+
+        <section id="datos" class="card-editorial p-6 md:p-8 rounded-3xl reveal">
+            <div class="mb-6">
+                <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block mb-1">Visualización Interactiva</span>
+                <h3 class="text-2xl font-bold text-slate-900 serif-font">Comparativa de Demanda por Festividad Nacional</h3>
+            </div>
+            <div class="flourish-embed flourish-chart" data-src="visualisation/29757314">
+                <script src="https://public.flourish.studio/resources/embed.js"></script>
+            </div>
+            <p class="text-xs text-slate-500 mt-6 italic text-center leading-relaxed">
+                Figura 1. Comparativa de demanda por festividad nacional entre 2024 y 2025. Los datos evidencian que los feriados de octubre y noviembre concentran los mayores picos operativos de la terminal.
+            </p>
+        </section>
+
+        <section id="galeria" class="card-editorial p-6 md:p-10 rounded-3xl bg-white reveal">
+            <div class="mb-8">
+                <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block mb-1">
+                    <i class="fa-solid fa-camera-retro mr-1"></i> Memoria Visual en Territorio
+                </span>
+                <h2 class="text-2xl md:text-3xl font-bold text-slate-900 serif-font">Galería Fotográfica de la Terminal</h2>
+                <p class="text-slate-600 text-sm mt-1">Registros fotográficos del equipo de investigación durante las jornadas de observación y entrevistas en andenes.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Foto 1 -->
+                <div class="gallery-item h-64 shadow-sm" onclick="openLightbox('https://lh3.googleusercontent.com/d/1Yg6ZR_26rc1o4w_OlGmCOsLJzlO4AZcR', 'Fachada y acceso principal de la Terminal Terrestre Reina de El Cisne.')">
+                    <img src="https://lh3.googleusercontent.com/d/1_sYduTH9a43w8Bn9hKhk7Or8UxEYrXFZ" alt="Terminal Loja" class="w-full h-full object-cover">
+                    <div class="gallery-overlay absolute inset-0 flex flex-col justify-end p-5 text-white">
+                        <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Acceso Principal</span>
+                        <p class="text-xs font-medium">Fachada externa Terminal "Reina de El Cisne"</p>
+                    </div>
+                </div>
+
+                <!-- Foto 2 -->
+                <div class="gallery-item h-64 shadow-sm" onclick="openLightbox('https://lh3.googleusercontent.com/d/1OwlXXxf1UfeYSrgCakW-WbiXfl4_1iwX', 'Área de boleterías y concurrencia de pasajeros durante feriado.')">
+                    <img src="https://lh3.googleusercontent.com/d/1wsL2aLQ9qFIIW7-UPMaaoLYzvpCN9O7E" alt="Boleterías" class="w-full h-full object-cover">
+                    <div class="gallery-overlay absolute inset-0 flex flex-col justify-end p-5 text-white">
+                        <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Ventanillas</span>
+                        <p class="text-xs font-medium">Demanda y atención continua en boleterías interprovinciales.</p>
+                    </div>
+                </div>
+
+                <!-- Foto 3 -->
+                <div class="gallery-item h-64 shadow-sm" onclick="openLightbox('https://lh3.googleusercontent.com/d/1wWmcIhKaewoNvQKz2raF4GZMXpswP1Bl', 'Andenes de embarque y despacho de unidades de transporte.')">
+                    <img src="https://lh3.googleusercontent.com/d/12fkJkVqQ8dnQPVFpTmnoZ-vWV8oS4VOw" alt="Andenes" class="w-full h-full object-cover">
+                    <div class="gallery-overlay absolute inset-0 flex flex-col justify-end p-5 text-white">
+                        <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Andenes de Salida</span>
+                        <p class="text-xs font-medium">Control operativo y despacho seguro de flotas hacia el Austro.</p>
+                    </div>
+                </div>
+
+                <!-- Foto 4 -->
+                <div class="gallery-item h-64 shadow-sm" onclick="openLightbox('https://lh3.googleusercontent.com/d/1MRHum1V7oNbUTDeyuARgLcwtkifhIMMg', 'Pasajeros aguardando sus unidades en salas de espera.')">
+                    <img src="https://lh3.googleusercontent.com/d/1RGUWwCu-vLDcl3MFpQSDllx2JEDOiVyg" alt="Sala de Espera" class="w-full h-full object-cover">
+                    <div class="gallery-overlay absolute inset-0 flex flex-col justify-end p-5 text-white">
+                        <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Salas de Espera</span>
+                        <p class="text-xs font-medium">Concurrencia ciudadana en los periodos de mayor afluencia.</p>
+                    </div>
+                </div>
+
+                <!-- Foto 5 -->
+                <div class="gallery-item h-64 lg:col-span-2 shadow-sm" onclick="openLightbox('https://lh3.googleusercontent.com/d/1jUMkoqjGzH2md2Zt0_yTpH8i07SGJ9HZ', 'Equipo de investigación recopilando testimonios en territorio.')">
+                    <img src="https://lh3.googleusercontent.com/d/1l6rw_G2UY7lqYmeqVSjFE6yQOpjKPtlU" alt="Trabajo de Campo" class="w-full h-full object-cover">
+                    <div class="gallery-overlay absolute inset-0 flex flex-col justify-end p-5 text-white">
+                        <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Trabajo de Campo</span>
+                        <p class="text-xs font-medium">Entrevistas semiestructuradas a actores clave de la terminal.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="historia" class="space-y-8 card-editorial p-8 rounded-3xl bg-white reveal">
+            <div class="border-b border-slate-200 pb-4">
+                <span class="text-amber-600 font-bold text-xs uppercase tracking-widest block mb-1">Periodismo Interpretativo e Investigación</span>
+                <h2 class="text-2xl font-bold text-slate-900 serif-font">Tras el telón de los andenes: Voces que mueven la terminal</h2>
+            </div>
+
+            <div class="space-y-6 text-slate-700 leading-relaxed text-base">
+                <p>
+                    El análisis detallado de los registros evidencia que la demanda no se distribuye de manera homogénea. Mientras que feriados breves muestran incrementos moderados, las festividades de octubre y noviembre —que combinan el Día de Difuntos con la Independencia de Cuenca— se alzan indiscutiblemente como los picos de mayor saturación operativa. En 2025, solo este asueto concentró <strong>105.983 usuarios</strong>.
+                </p>
+
+                <h3 class="text-xl font-bold text-slate-900 serif-font pt-4">Gestión, seguridad y operatividad en la terminal</h3>
+                <p>
+                    Para comprender esta dinámica, el equipo de investigación procesó las matrices oficiales y acudió a territorio. Desde la administración municipal, <strong>Jorge Valle</strong> explica que la logística requiere anticipación semanas antes:
+                </p>
+
+                <div class="editorial-quote">
+                    "El equipo técnico gestiona turnos extraordinarios para garantizar la salida fluida de los buses cuando la demanda supera las proyecciones en feriados de alta afluencia."
+                </div>
+
+                <p>
+                    Por su parte, en el sector del transporte interprovincial, <strong>René Carrillo</strong>, Gerente de la <a href="https://www.cooperativaloja.com/" target="_blank" class="text-amber-600 font-bold hover:underline transition">Cooperativa de Transportes Loja</a> 
+                    (ver actualizaciones en su <a href="https://www.facebook.com/CoopLoja/?locale=es_LA" target="_blank" class="text-amber-600 font-bold hover:underline transition">Facebook oficial</a>), 
+                     detalla que las rutas hacia Quito, Guayaquil y Cuenca despliegan flotas adicionales, especialmente para la Romería de la Virgen del Cisne. </p>
+                <p>
+                    A la par, el factor humano y los controles preventivos marcan el ritmo en los andenes. Un oficial de la <a href="https://www.policia.gob.ec/" target="_blank" class="text-amber-600 font-bold hover:underline transition">Policía Nacional</a> apostado en los puntos de salida señala:
+                </p>
+
+                <div class="editorial-quote">
+                    "Realizamos pruebas de alcoholemia, revisión técnico-mecánica de neumáticos y control de listas antes de autorizar el despacho de unidades en feriados."
+                </div>
+
+                <p>
+                    Finalmente, las historias cotidianas reflejan el sentido de estos desplazamientos. <strong>Gilmar Ordóñez</strong>, pasajero frecuente con destino a Palanda, relata:
+                </p>
+
+                <div class="editorial-quote">
+                    "Aprovecho los feriados para reunirme con la familia que llega de lejos; aunque la terminal está llena, da mucha felicidad ver que la ciudad se conecta."
+                </div>
+            </div>
+        </section>
+
+        <section id="mapa-rutas" class="card-editorial p-6 md:p-8 rounded-3xl space-y-4 reveal">
+            <div>
+                <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block mb-1">Geografía y Conectividad Regional</span>
+                <h3 class="text-2xl font-bold text-slate-900 serif-font">Mapa Interactivo de Rutas y Destinos Nacionales</h3>
+                <p class="text-sm text-slate-500 mt-1">Explora los nodos interprovinciales, conexiones cantonales y destinos turísticos articulados desde Loja.</p>
+            </div>
+            
+            <div id="map"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 text-xs text-slate-600">
+                <div class="flex items-center p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="w-3.5 h-3.5 bg-red-500 rounded-full mr-2.5 inline-block"></span>
+                    <span><strong>Hub Central:</strong> Terminal Loja</span>
+                </div>
+                <div class="flex items-center p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="w-3.5 h-3.5 bg-blue-500 rounded-full mr-2.5 inline-block"></span>
+                    <span><strong>Rutas Interprovinciales:</strong> Quito, Guayaquil, Cuenca, Machala</span>
+                </div>
+                <div class="flex items-center p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="w-3.5 h-3.5 bg-emerald-500 rounded-full mr-2.5 inline-block"></span>
+                    <span><strong>Rutas Regionales:</strong> El Cisne, Catamayo, Vilcabamba</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="voces" class="card-editorial p-6 md:p-10 rounded-3xl reveal">
+            <div class="max-w-3xl mb-8">
+                <span class="text-amber-600 font-bold text-xs uppercase tracking-widest block mb-1">
+                    <i class="fa-solid fa-comments mr-1"></i> Trabajo de Campo
+                </span>
+                <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mb-2 serif-font">
+                    Perspectivas de la Investigación
+                </h2>
+                <p class="text-slate-600 text-sm">
+                    Filtre los testimonios recolectados en campo por categoría institucional, operativa, seguridad o experiencia ciudadana.
+                </p>
+            </div>
+
+            <!-- Botones de Filtrado -->
+            <div class="flex flex-wrap gap-2 mb-8">
+                <button onclick="filterVoices('todos', this)" class="tab-btn active px-4 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer">Todas las Voces</button>
+                <button onclick="filterVoices('gestion', this)" class="tab-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer">Gestión e Instituciones</button>
+                <button onclick="filterVoices('operaciones', this)" class="tab-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer">Operatividad y Ventas</button>
+                <button onclick="filterVoices('usuarios', this)" class="tab-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer">Pasajeros y Devotos</button>
+                <button onclick="filterVoices('seguridad', this)" class="tab-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer">Seguridad y Control</button>
+            </div>
+
+            <!-- Grid de Tarjetas de Entrevistas -->
+            <div id="voicesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Entrevista 1: Jorge Valle -->
+                <div class="voice-card gestion p-6 bg-slate-50 border border-slate-100 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 bg-slate-200 text-slate-800 text-xs font-bold rounded-md mb-3">1. Gestión Institucional</span>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">Jorge Valle</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-3">Administración Terminal Reina de El Cisne</p>
+                        <p class="text-xs text-slate-600 italic leading-relaxed">
+                            "El equipo técnico gestiona turnos extraordinarios para garantizar la salida fluida de los buses cuando la demanda supera las proyecciones en feriados de alta afluencia."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Entrevista 2: René Carrillo -->
+                <div class="voice-card operaciones p-6 bg-slate-50 border border-slate-100 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-md mb-3">2. Dirigencia de Transporte</span>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">René Carrillo</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-3">Gerente Cooperativa de Transportes Loja</p>
+                        <p class="text-xs text-slate-600 italic leading-relaxed">
+                            "El mayor feriado se registra en la Romería de la Virgen del Cisne. Coordinamos previamente con la ANT y los terminales para habilitar turnos extras y priorizar la seguridad en rutas largas a Quito, Guayaquil y Cuenca."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Entrevista 3: Gilmar Ordóñez -->
+                <div class="voice-card usuarios p-6 bg-slate-50 border border-slate-100 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-md mb-3">3. Pasajero Cantón Palanda</span>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">Gilmar Ordóñez</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-3">Usuario Frecuente (Viaja en Feriados / Navidad)</p>
+                        <p class="text-xs text-slate-600 italic leading-relaxed">
+                            "Aprovecho Navidad para reunirme con la familia que llega de lejos. Aunque se observa mayor afluencia de pasajeros en los buses, da mucha felicidad regresar al lugar donde nací."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Entrevista 4: Oficial de Control Vial -->
+                <div class="voice-card seguridad p-6 bg-slate-50 border border-slate-100 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 bg-red-100 text-red-800 text-xs font-bold rounded-md mb-3">4. Control y Seguridad</span>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">Oficial de Control Vial</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-3">Policía Nacional</p>
+                        <p class="text-xs text-slate-600 italic leading-relaxed">
+                            "Realizamos pruebas de alcoholemia, revisión técnico-mecánica de neumáticos y control de listas en andenes antes de autorizar el despacho de unidades."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Entrevista 5: Agente de Boletería -->
+                <div class="voice-card operaciones p-6 bg-slate-50 border border-slate-100 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-md mb-3">5. Atención en Ventanilla</span>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">Agente de Boletería</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-3">Venta de Pasajes Interprovinciales</p>
+                        <p class="text-xs text-slate-600 italic leading-relaxed">
+                            "Los primeros turnos en agotarse son los nocturnos hacia la Costa y Pichincha. La alta afluencia exige doblar personal en ventanillas para agilizar filas."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Entrevista 6: Lucía Benítez -->
+                <div class="voice-card usuarios p-6 bg-slate-50 border border-slate-100 rounded-3xl flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-md mb-3">6. Pasajera Frecuente</span>
+                        <h3 class="font-bold text-slate-900 text-base mb-1">Lucía Benítez</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-3">Usuaria (Viaja constantemente desde Cuenca)</p>
+                        <p class="text-xs text-slate-600 italic leading-relaxed">
+                            "Aprovecho cada feriado para reunirme con mi familia en Loja. Aunque las filas aumentan, la atención coordinada permite abordar con tranquilidad."
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="bg-amber-50/80 rounded-3xl p-8 border border-amber-200 reveal">
+            <div class="max-w-3xl mb-6">
+                <span class="text-amber-800 font-bold text-xs uppercase tracking-wider block mb-1">
+                    <i class="fa-solid fa-lightbulb mr-1"></i> Consenso de las Fuentes
+                </span>
+                <h2 class="text-2xl md:text-3xl text-slate-900 font-extrabold mb-2 serif-font">Recomendaciones para Futuros Viajeros</h2>
+                <p class="text-slate-700 text-xs md:text-sm">
+                    Autoridades y usuarios coinciden en cuatro pautas fundamentales para planificar viajes en próximos feriados:
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm">
+                    <span class="block text-amber-800 font-bold text-sm mb-1">1. Compra Anticipada</span>
+                    <p class="text-xs text-slate-600 leading-normal">Adquirir pasajes con tiempo o por canales autorizados para evitar congestión en ventanilla.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm">
+                    <span class="block text-amber-800 font-bold text-sm mb-1">2. Arribo Temprano</span>
+                    <p class="text-xs text-slate-600 leading-normal">Llegar 30 minutos antes al andén para prechequeo de equipaje y abordaje seguro.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm">
+                    <span class="block text-amber-800 font-bold text-sm mb-1">3. Cédula a Mano</span>
+                    <p class="text-xs text-slate-600 leading-normal">Llevar documento de identidad visible para el control de lista de pasajeros y menores.</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm">
+                    <span class="block text-amber-800 font-bold text-sm mb-1">4. Viaje Responsable</span>
+                    <p class="text-xs text-slate-600 leading-normal">Acatar sugerencias de seguridad vial de la ANT y la Policía Nacional durante el trayecto.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="creditos" class="card-editorial p-8 rounded-3xl bg-slate-900 text-white space-y-6 reveal">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <span class="text-amber-400 font-bold text-xs uppercase tracking-widest block mb-3">Créditos de Investigación</span>
+                    <div class="space-y-2 text-sm text-slate-300 mb-6">
+                        <p class="flex items-center"><i class="fa-solid fa-user-pen text-amber-400 w-5"></i> <strong>Briyiht Pinta Calva</strong></p>
+                        <p class="flex items-center"><i class="fa-solid fa-user-group text-amber-400 w-5"></i> Ana Saquicaray Ron</p>
+                        <p class="flex items-center"><i class="fa-solid fa-user-group text-amber-400 w-5"></i> Carolina Aguirre Palacio</p>
+                        <p class="flex items-center"><i class="fa-solid fa-user-group text-amber-400 w-5"></i> Israel Mera Ramón</p>
+                        <p class="flex items-center"><i class="fa-solid fa-user-group text-amber-400 w-5"></i> Stefania Valarezo Chávez</p>
+                        <p class="flex items-center"><i class="fa-solid fa-user-group text-amber-400 w-5"></i> Clemencia de Jesús Tinitana</p>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <span class="text-amber-400 font-bold text-xs uppercase tracking-widest block mb-3">Nota Metodológica</span>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        La investigación procesó matrices municipales en formato spreadsheet (.xlsx), estandarizando datos de 15 feriados distribuidos entre 2024 y 2025. El análisis cuantitativo se contrastó con entrevistas semiestructuradas a fuentes oficiales y usuarios.
+                    </p>
+                    <div class="p-4 bg-slate-800 rounded-xl text-xs text-slate-400">
+                        <p><strong>Asignatura:</strong> Investigación en Periodismo de Datos | <strong>Ciclo 5</strong></p>
+                        <p>Universidad Nacional de Loja (UNL) — 2026</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- VENTANA MODAL (LIGHTBOX) PARA LA GALERÍA -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-4" onclick="closeLightbox()">
+        <div class="relative max-w-4xl w-full bg-slate-900 rounded-3xl overflow-hidden border border-slate-800" onclick="event.stopPropagation()">
+            <button onclick="closeLightbox()" class="absolute top-4 right-4 z-10 w-10 h-10 bg-slate-800 text-white rounded-full flex items-center justify-center hover:bg-amber-600 transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <img id="lightboxImg" src="" alt="Ampliación" class="w-full max-h-[75vh] object-contain bg-black">
+            <div class="p-6 text-white">
+                <p id="lightboxCaption" class="text-sm font-medium text-slate-300 text-center"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="bg-white border-t border-slate-200 py-8 text-center text-xs text-slate-500">
+        <p>&copy; 2026 Universidad Nacional de Loja. Todos los derechos reservados.</p>
+    </footer>
+
+    <script>
+        function initMap() {
+            const map = L.map('map', { scrollWheelZoom: false }).setView([-2.5, -78.8], 6.5);
+            
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap & CARTO'
+            }).addTo(map);
+
+            const lojaPos = [-3.9931, -79.2042];
+            
+            const destinations = [
+                { name: "Terminal Terrestre Loja", pos: [-3.9931, -79.2042], desc: "Nodo Central de Operaciones y Movilidad Regional", type: "hub", color: "#ef4444" },
+                { name: "Quito (Terminal Quitumbe)", pos: [-0.3510, -78.5457], desc: "Ruta Interprovincial Sierra Norte - Alta Frecuencia", type: "dest", color: "#3b82f6" },
+                { name: "Guayaquil (Terminal Terrestre)", pos: [-2.1486, -79.9678], desc: "Ruta Principal hacia la Costa y Puerto Principal", type: "dest", color: "#3b82f6" },
+                { name: "Cuenca (Terminal Terrestre)", pos: [-2.9001, -79.0059], desc: "Conexión Estratégica con el Austro y Azuay", type: "dest", color: "#3b82f6" },
+                { name: "Machala (Terminal Terrestre)", pos: [-3.2581, -79.9553], desc: "Ruta Costa Sur y Provincia de El Oro", type: "dest", color: "#3b82f6" },
+                { name: "Zamora (Terminal Terrestre)", pos: [-4.0667, -78.9500], desc: "Ruta Amazonía / Conexión Oriental", type: "dest", color: "#3b82f6" },
+                { name: "Santuario El Cisne", pos: [-3.8517, -79.4261], desc: "Destino de Romería Religiosa y Alta Demanda Masiva", type: "dest", color: "#10b981" },
+                { name: "Catamayo", pos: [-3.9897, -79.3581], desc: "Nodo de tránsito inmediato y Valle de Sol", type: "dest", color: "#10b981" },
+                { name: "Vilcabamba", pos: [-4.2611, -79.2272], desc: "Corredor Turístico Sur y Valle de la Longevidad", type: "dest", color: "#10b981" },
+                { name: "Macará", pos: [-4.3833, -79.9417], desc: "Frontera Sur / Conexión Binacional", type: "dest", color: "#3b82f6" },
+                { name: "Macas", pos: [-2.3083, -78.1136], desc: "Conexión con Morona Santiago y Amazonía Central", type: "dest", color: "#3b82f6" }
+            ];
+
+            destinations.forEach(dest => {
+                if (dest.type === "dest") {
+                    L.polyline([lojaPos, dest.pos], {
+                        color: dest.color,
+                        weight: 2.2,
+                        opacity: 0.65,
+                        dashArray: '4, 4'
+                    }).addTo(map);
+                }
+            });
+
+            destinations.forEach(p => {
+                const isHub = p.type === "hub";
+                L.circleMarker(p.pos, {
+                    color: isHub ? '#0f172a' : p.color,
+                    fillColor: isHub ? '#0f172a' : p.color,
+                    fillOpacity: 0.9,
+                    radius: isHub ? 12 : 7,
+                    weight: 2
+                }).addTo(map).bindPopup(`
+                    <div style="font-family: 'Inter', sans-serif; padding: 4px;">
+                        <b style="color: #0f172a; font-size: 13px;">${p.name}</b><br>
+                        <span style="font-size: 11px; color: #64748b;">${p.desc}</span>
+                    </div>
+                `);
+            });
+        }
+
+        function filterVoices(category, btn) {
+            const cards = document.querySelectorAll('.voice-card');
+            const buttons = document.querySelectorAll('.tab-btn');
+
+            buttons.forEach(b => {
+                b.className = "tab-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer";
+            });
+            
+            btn.className = "tab-btn active px-4 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer";
+
+            cards.forEach(card => {
+                if (category === 'todos') {
+                    card.style.display = 'flex';
+                } else if (card.classList.contains(category)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Funciones del Lightbox Galería
+        function openLightbox(imgSrc, captionText) {
+            const modal = document.getElementById('lightboxModal');
+            const img = document.getElementById('lightboxImg');
+            const caption = document.getElementById('lightboxCaption');
+            
+            img.src = imgSrc;
+            caption.innerText = captionText;
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Observer para efectos de aparición al hacer scroll (Scroll Reveal)
+        function initScrollReveal() {
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.1
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.reveal').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        window.onload = function() {
+            initMap();
+            initScrollReveal();
+        };
+    </script>
+</body>
+</html>
